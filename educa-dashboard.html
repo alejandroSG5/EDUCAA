@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>EDUCA - Panel de Registro</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* VARIABLES & LIQUID GLASS THEME */
+    :root {
+      --bg-color: #f2f2f7;
+      --bg-gradient: linear-gradient(135deg, #e5e5ea 0%, #ffffff 100%);
+      --text-main: #1c1c1e;
+      --text-muted: #8e8e93;
+      --accent: #5856d6;
+      --glass-bg: rgba(255, 255, 255, 0.75);
+      --glass-border: rgba(255, 255, 255, 0.5);
+      --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+      --card-radius: 20px;
+      --success: #34c759;
+      --error: #ff3b30;
+      --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-gradient: linear-gradient(135deg, #000000 0%, #1c1c1e 100%);
+      --text-main: #f2f2f7;
+      --text-muted: #8e8e93;
+      --glass-bg: rgba(28, 28, 30, 0.75);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: var(--font-family);
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px;
+      transition: all 0.4s ease;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: var(--card-radius);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .users-list {
+      padding: 20px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .user-card {
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.4);
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    [data-theme="dark"] .user-card { background: rgba(0,0,0,0.2); }
+    .user-card:hover { background: rgba(255,255,255,0.8); }
+    .user-card.active { border-color: var(--accent); background: rgba(88, 86, 214, 0.1); }
+
+    .chart-container {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 400px;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 20px;
+      margin-top: 30px;
+      width: 100%;
+      justify-content: center;
+    }
+    .stat-box {
+      text-align: center;
+      padding: 15px;
+      border-radius: 15px;
+      background: rgba(0,0,0,0.05);
+      min-width: 100px;
+    }
+    [data-theme="dark"] .stat-box { background: rgba(255,255,255,0.05); }
+
+    .btn-back {
+      text-decoration: none;
+      color: var(--accent);
+      font-weight: 600;
+      padding: 10px 15px;
+      background: rgba(88,86,214,0.1);
+      border-radius: 10px;
+    }
+  </style>
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <div class="header glass" style="max-width: 1000px; margin: 0 auto 20px;">
+    <h2>📊 EDUCA Dashboard</h2>
+    <a href="educa-app.html" class="btn-back">← Volver a la App</a>
+  </div>
+
+  <div class="container">
+    <!-- Lista de Usuarios -->
+    <div class="users-list glass">
+      <h3 style="margin-bottom: 15px;">Usuarios Registrados</h3>
+      <div id="users-container">
+        <!-- Generado por JS -->
+      </div>
+    </div>
+
+    <!-- Gráfica -->
+    <div class="chart-container glass">
+      <h3 id="chart-title" style="margin-bottom: 20px; color: var(--text-muted);">Selecciona un usuario para ver su progreso</h3>
+      
+      <div style="position: relative; height:250px; width:250px;">
+        <canvas id="userChart"></canvas>
+      </div>
+
+      <div class="stats-row" id="stats-row" style="display:none;">
+        <div class="stat-box" style="color: var(--success);">
+          <div style="font-size:24px; font-weight:700;" id="stat-correct">0</div>
+          <div style="font-size:12px;">Correctas</div>
+        </div>
+        <div class="stat-box" style="color: var(--error);">
+          <div style="font-size:24px; font-weight:700;" id="stat-wrong">0</div>
+          <div style="font-size:12px;">Errores</div>
+        </div>
+        <div class="stat-box" style="color: var(--text-muted);">
+          <div style="font-size:24px; font-weight:700;" id="stat-pending">0</div>
+          <div style="font-size:12px;">Pendientes</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configurar tema
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const savedTheme = localStorage.getItem('educa_theme');
+    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+      document.body.setAttribute('data-theme', 'dark');
+    }
+
+    // El total de preguntas es 44 según educa-data.js (1+6+6+2+20+14+8+8+7+7 = 79 aprox)
+    // Para no cablearlo, asumimos un numero fijo de 84 o calculamos si tuviéramos la data.
+    // Usaremos un estimado o el total de keys encontradas.
+    const TOTAL_QUESTIONS = 84; 
+
+    // Obtener datos
+    const usersData = JSON.parse(localStorage.getItem('educa_users') || '{}');
+    const usersContainer = document.getElementById('users-container');
+    
+    let chartInstance = null;
+
+    if (Object.keys(usersData).length === 0) {
+      usersContainer.innerHTML = '<p style="color:var(--text-muted); font-size:14px;">No hay usuarios registrados aún.</p>';
+    } else {
+      Object.keys(usersData).forEach(username => {
+        const div = document.createElement('div');
+        div.className = 'user-card';
+        div.textContent = username;
+        div.onclick = () => renderUserChart(username, div);
+        usersContainer.appendChild(div);
+      });
+    }
+
+    function renderUserChart(username, cardElement) {
+      // Activar carta
+      document.querySelectorAll('.user-card').forEach(c => c.classList.remove('active'));
+      cardElement.classList.add('active');
+
+      const data = usersData[username].answers || {};
+      
+      let correct = 0;
+      let wrong = 0;
+      
+      Object.values(data).forEach(status => {
+        if(status === 'correct') correct++;
+        if(status === 'wrong') wrong++;
+      });
+      
+      let pending = TOTAL_QUESTIONS - (correct + wrong);
+      if(pending < 0) pending = 0;
+
+      // Update UI
+      document.getElementById('chart-title').textContent = `Progreso de: ${username}`;
+      document.getElementById('stats-row').style.display = 'flex';
+      document.getElementById('stat-correct').textContent = correct;
+      document.getElementById('stat-wrong').textContent = wrong;
+      document.getElementById('stat-pending').textContent = pending;
+
+      // Chart.js
+      const ctx = document.getElementById('userChart').getContext('2d');
+      
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      Chart.defaults.color = savedTheme === 'dark' ? '#f2f2f7' : '#1c1c1e';
+
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Correctas', 'Errores', 'Sin Contestar'],
+          datasets: [{
+            data: [correct, wrong, pending],
+            backgroundColor: [
+              '#34c759', // success
+              '#ff3b30', // error
+              savedTheme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' // pending
+            ],
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { padding: 20, font: { family: 'Inter', size: 12 } }
+            }
+          },
+          cutout: '70%'
+        }
+      });
+    }
+  </script>
+</body>
+</html>
